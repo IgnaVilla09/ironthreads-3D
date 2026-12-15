@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import type { Sector, DecalConfig, DecalsBySector, ShirtModel } from '../types'
+import { DEFAULT_SHIRT_COLOR } from '../types'
+import type { Sector, DecalConfig, DecalsBySector, DecalImageVariant, ShirtModel } from '../types'
 
 interface GarmentWorldMeasurements {
   width: number
@@ -130,16 +131,29 @@ interface StoreState {
   shirtColor: string
   selectedSector: Sector
   selectedDecalIndex: Record<Sector, number>
+  isDecalControlsMinimized: boolean
   decals: DecalsBySector
   isExporting: boolean
   capturedImages: string[]
+  designRevision: number
+  capturedRevision: number | null
   garmentWorldMeasurements: GarmentWorldMeasurements | null
 
   setSelectedModel: (model: ShirtModel) => void
   setShirtColor: (color: string) => void
   setSelectedSector: (sector: Sector) => void
   setSelectedDecalIndex: (sector: Sector, index: number) => void
-  addDecal: (sector: Sector, image: string, imageWidth: number, imageHeight: number) => void
+  toggleDecalControlsMinimized: () => void
+  addDecal: (params: {
+    sector: Sector
+    originalImage: string
+    processedImage?: string | null
+    selectedImage: DecalImageVariant
+    originalFileName: string
+    processedFileName?: string | null
+    imageWidth: number
+    imageHeight: number
+  }) => void
   updateDecalPosition: (sector: Sector, position: [number, number, number]) => void
   updateDecalScaleX: (sector: Sector, scaleX: number) => void
   updateDecalScaleY: (sector: Sector, scaleY: number) => void
@@ -147,7 +161,7 @@ interface StoreState {
   updateDecalRotation: (sector: Sector, rotation: number) => void
   removeDecal: (sector: Sector, id: string) => void
   setIsExporting: (value: boolean) => void
-  setCapturedImages: (images: string[]) => void
+  setCapturedImages: (images: string[], revision: number) => void
   setGarmentWorldMeasurements: (value: GarmentWorldMeasurements | null) => void
   reset: () => void
 }
@@ -156,23 +170,38 @@ function generateId(): string {
   return Math.random().toString(36).substring(2, 11)
 }
 
+function designChanged(state: StoreState) {
+  return {
+    designRevision: state.designRevision + 1,
+    capturedImages: [],
+    capturedRevision: null,
+  }
+}
+
 export const useStore = create<StoreState>((set) => ({
   selectedModel: 'shirt_nuevo',
-  shirtColor: '#cccccc',
+  shirtColor: DEFAULT_SHIRT_COLOR,
   selectedSector: 'body_front',
   selectedDecalIndex: DEFAULT_SELECTED_DECAL_INDEX,
+  isDecalControlsMinimized: false,
   decals: EMPTY_DECALS,
   isExporting: false,
   capturedImages: [],
+  designRevision: 0,
+  capturedRevision: null,
   garmentWorldMeasurements: null,
 
   setSelectedModel: (selectedModel) =>
-    set((state) => ({
+    set((state) => selectedModel === state.selectedModel ? state : ({
       selectedModel,
       decals: adaptDecalsForModel(state.decals, state.selectedModel, selectedModel),
+      ...designChanged(state),
     })),
 
-  setShirtColor: (color) => set({ shirtColor: color }),
+  setShirtColor: (color) => set((state) => color === state.shirtColor ? state : ({
+    shirtColor: color,
+    ...designChanged(state),
+  })),
 
   setSelectedSector: (sector) => set({ selectedSector: sector }),
 
@@ -184,18 +213,37 @@ export const useStore = create<StoreState>((set) => ({
       },
     })),
 
-  addDecal: (sector, image, imageWidth, imageHeight) =>
+  toggleDecalControlsMinimized: () =>
+    set((state) => ({ isDecalControlsMinimized: !state.isDecalControlsMinimized })),
+
+  addDecal: ({
+    sector,
+    originalImage,
+    processedImage = null,
+    selectedImage,
+    originalFileName,
+    processedFileName = null,
+    imageWidth,
+    imageHeight,
+  }) =>
     set((state) => {
       const currentSectorDecals = state.decals[sector]
       if (currentSectorDecals.length >= MAX_DECALS_PER_SECTOR[sector]) {
         return state
       }
 
+      const image = selectedImage === 'processed' && processedImage ? processedImage : originalImage
+
       const nextSectorDecals = [
         ...currentSectorDecals,
         {
           id: generateId(),
           image,
+          originalImage,
+          processedImage,
+          selectedImage,
+          originalFileName,
+          processedFileName,
           imageWidth,
           imageHeight,
           position: [...DEFAULT_DECAL_POSITIONS[state.selectedModel][sector]] as [number, number, number],
@@ -207,6 +255,7 @@ export const useStore = create<StoreState>((set) => ({
       ]
 
       return {
+        ...designChanged(state),
         decals: {
           ...state.decals,
           [sector]: nextSectorDecals,
@@ -219,13 +268,14 @@ export const useStore = create<StoreState>((set) => ({
     }),
 
   updateDecalPosition: (sector, position) =>
-    set((state) => ({
-      decals: updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => ({ ...decal, position })),
-    })),
+    set((state) => {
+      const decals = updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => ({ ...decal, position }))
+      return decals === state.decals ? state : { decals, ...designChanged(state) }
+    }),
 
   updateDecalScaleX: (sector, scaleX) =>
-    set((state) => ({
-      decals: updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => {
+    set((state) => {
+      const decals = updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => {
         if (!decal.isScaleLinked || decal.scaleX <= 0) {
           return { ...decal, scaleX }
         }
@@ -236,12 +286,13 @@ export const useStore = create<StoreState>((set) => ({
           scaleX,
           scaleY: decal.scaleY * ratio,
         }
-      }),
-    })),
+      })
+      return decals === state.decals ? state : { decals, ...designChanged(state) }
+    }),
 
   updateDecalScaleY: (sector, scaleY) =>
-    set((state) => ({
-      decals: updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => {
+    set((state) => {
+      const decals = updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => {
         if (!decal.isScaleLinked || decal.scaleY <= 0) {
           return { ...decal, scaleY }
         }
@@ -252,27 +303,32 @@ export const useStore = create<StoreState>((set) => ({
           scaleX: decal.scaleX * ratio,
           scaleY,
         }
-      }),
-    })),
+      })
+      return decals === state.decals ? state : { decals, ...designChanged(state) }
+    }),
 
   toggleDecalScaleLink: (sector) =>
-    set((state) => ({
-      decals: updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => ({
+    set((state) => {
+      const decals = updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => ({
         ...decal,
         isScaleLinked: !decal.isScaleLinked,
-      })),
-    })),
+      }))
+      return decals === state.decals ? state : { decals, ...designChanged(state) }
+    }),
 
   updateDecalRotation: (sector, rotation) =>
-    set((state) => ({
-      decals: updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => ({ ...decal, rotation })),
-    })),
+    set((state) => {
+      const decals = updateActiveDecal(state.decals, state.selectedDecalIndex, sector, (decal) => ({ ...decal, rotation }))
+      return decals === state.decals ? state : { decals, ...designChanged(state) }
+    }),
 
   removeDecal: (sector, id) =>
     set((state) => {
       const nextSectorDecals = state.decals[sector].filter((decal) => decal.id !== id)
+      if (nextSectorDecals.length === state.decals[sector].length) return state
 
       return {
+        ...designChanged(state),
         decals: {
           ...state.decals,
           [sector]: nextSectorDecals,
@@ -286,19 +342,23 @@ export const useStore = create<StoreState>((set) => ({
 
   setIsExporting: (value) => set({ isExporting: value }),
 
-  setCapturedImages: (images) => set({ capturedImages: images }),
+  setCapturedImages: (images, revision) => set((state) => revision !== state.designRevision ? state : ({
+    capturedImages: images,
+    capturedRevision: images.length ? revision : null,
+  })),
 
   setGarmentWorldMeasurements: (value) => set({ garmentWorldMeasurements: value }),
 
   reset: () =>
-    set({
+    set((state) => ({
+      ...designChanged(state),
       selectedModel: 'shirt_nuevo',
-      shirtColor: '#cccccc',
+      shirtColor: DEFAULT_SHIRT_COLOR,
       selectedSector: 'body_front',
       selectedDecalIndex: DEFAULT_SELECTED_DECAL_INDEX,
+      isDecalControlsMinimized: false,
       decals: EMPTY_DECALS,
       isExporting: false,
-      capturedImages: [],
       garmentWorldMeasurements: null,
-    }),
+    })),
 }))

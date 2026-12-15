@@ -122,20 +122,21 @@ export function PreviewPanel({ rendererData, isMobileOpen = false, onCloseMobile
   const shirtColor = useStore((s) => s.shirtColor)
   const decals = useStore((s) => s.decals)
   const capturedImages = useStore((s) => s.capturedImages)
+  const canExport = useStore((s) => s.capturedImages.length === CAPTURE_ANGLES.length && s.capturedRevision === s.designRevision)
   const setCapturedImages = useStore((s) => s.setCapturedImages)
   const setIsExporting = useStore((s) => s.setIsExporting)
   const isExporting = useStore((s) => s.isExporting)
   const garmentWorldMeasurements = useStore((s) => s.garmentWorldMeasurements)
 
   const [status, setStatus] = useState<'idle' | 'capturing' | 'exported'>('idle')
-  const [previewUrls, setPreviewUrls] = useState<string[]>([])
-  const canExport = capturedImages.length === CAPTURE_ANGLES.length
 
   const handleCapture = useCallback(async () => {
     if (!rendererData) return
-    const { gl, scene, camera } = rendererData
+    const { gl, camera } = rendererData
+    const revision = useStore.getState().designRevision
     setStatus('capturing')
     setIsExporting(true)
+    setCapturedImages([], revision)
 
     const originalPos = camera.position.clone()
     const center = new THREE.Vector3(0, 9, 0)
@@ -163,8 +164,7 @@ export function PreviewPanel({ rendererData, isMobileOpen = false, onCloseMobile
       camera.lookAt(center)
       camera.updateProjectionMatrix()
 
-      setCapturedImages(captures)
-      setPreviewUrls(captures)
+      setCapturedImages(captures, revision)
       setStatus('idle')
     } catch (err) {
       console.error('Capture failed:', err)
@@ -208,9 +208,9 @@ export function PreviewPanel({ rendererData, isMobileOpen = false, onCloseMobile
 
   return (
     <>
-      <aside className="hidden h-full w-64 shrink-0 overflow-y-auto border-l border-surface-border bg-white lg:block">
+      <aside className="hidden h-full w-72 shrink-0 overflow-y-auto border-l border-surface-border bg-white lg:block">
         <PreviewContent
-          previewUrls={previewUrls}
+          previewUrls={capturedImages}
           status={status}
           isExporting={isExporting}
           rendererData={rendererData}
@@ -235,7 +235,7 @@ export function PreviewPanel({ rendererData, isMobileOpen = false, onCloseMobile
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: '100%', opacity: 0.9 }}
               transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-              className="fixed inset-x-0 bottom-0 top-28 z-40 overflow-y-auto rounded-t-[28px] border border-surface-border bg-white shadow-[0_-18px_60px_rgba(0,0,0,0.18)] lg:hidden"
+              className="fixed inset-x-0 bottom-0 top-24 z-40 overflow-y-auto rounded-t-[28px] border border-surface-border bg-white shadow-[0_-18px_60px_rgba(0,0,0,0.18)] lg:hidden"
             >
               <div className="flex items-center justify-between border-b border-surface-border px-4 py-3">
                 <div>
@@ -252,7 +252,7 @@ export function PreviewPanel({ rendererData, isMobileOpen = false, onCloseMobile
               </div>
 
               <PreviewContent
-                previewUrls={previewUrls}
+                previewUrls={capturedImages}
                 status={status}
                 isExporting={isExporting}
                 rendererData={rendererData}

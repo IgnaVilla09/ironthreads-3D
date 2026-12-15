@@ -1,35 +1,13 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { useStore } from '../../store/useStore'
-import { Palette } from 'lucide-react'
-
-const PRESET_COLORS = [
-  '#ffffff',
-  '#f5f5f5',
-  '#e8e8e8',
-  '#1a1a1a',
-  '#2b2b2b',
-  '#3d3d3d',
-  '#dc2626',
-  '#ef4444',
-  '#f97316',
-  '#eab308',
-  '#22c55e',
-  '#16a34a',
-  '#06b6d4',
-  '#3b82f6',
-  '#6366f1',
-  '#8b5cf6',
-  '#d946ef',
-  '#ec4899',
-  '#58aec9',
-  '#4a90d9',
-]
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { useStore } from "../../store/useStore";
+import { Palette } from "lucide-react";
+import { PRESET_COLORS } from "../../types";
 
 export function ColorPicker() {
-  const shirtColor = useStore((s) => s.shirtColor)
-  const setShirtColor = useStore((s) => s.setShirtColor)
-  const [isOpen, setIsOpen] = useState(false)
+  const shirtColor = useStore((s) => s.shirtColor);
+  const setShirtColor = useStore((s) => s.setShirtColor);
+  const [isOpen, setIsOpen] = useState(true);
 
   return (
     <div className="flex flex-col gap-3">
@@ -39,26 +17,30 @@ export function ColorPicker() {
           <span className="text-sm font-medium">Color de la prenda</span>
         </div>
         <button
+          type="button"
+          aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
           className="text-xs text-accent hover:text-accent-dark font-medium"
         >
-          {isOpen ? 'Menos' : 'Más'}
+          {isOpen ? "Menos" : "Más"}
         </button>
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="relative">
+        <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-xl border border-surface-border bg-white p-1.5 pr-3 transition-colors hover:border-accent focus-within:ring-2 focus-within:ring-accent">
           <input
             type="color"
+            aria-label="Cambiar color de la prenda"
             value={shirtColor}
             onChange={(e) => setShirtColor(e.target.value)}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           />
           <div
-            className="w-10 h-10 rounded-xl border-2 border-surface-border shadow-sm cursor-pointer"
+            className="w-8 h-8 rounded-lg border border-black/10"
             style={{ backgroundColor: shirtColor }}
           />
-        </div>
+          <span className="text-xs font-semibold tracking-wide text-accent-dark">CAMBIAR</span>
+        </label>
         <span className="text-xs font-mono text-black/50 uppercase">
           {shirtColor}
         </span>
@@ -67,7 +49,7 @@ export function ColorPicker() {
       {isOpen && (
         <motion.div
           initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: 'auto' }}
+          animate={{ opacity: 1, height: "auto" }}
           exit={{ opacity: 0, height: 0 }}
           className="flex flex-wrap gap-2"
         >
@@ -81,8 +63,8 @@ export function ColorPicker() {
                 w-7 h-7 rounded-lg transition-all duration-150
                 ${
                   shirtColor === color.toLowerCase()
-                    ? 'ring-2 ring-offset-1 ring-accent scale-110'
-                    : 'ring-1 ring-black/10'
+                    ? "ring-2 ring-offset-1 ring-accent scale-110"
+                    : "ring-1 ring-black/10"
                 }
               `}
               style={{ backgroundColor: color }}
@@ -92,5 +74,5 @@ export function ColorPicker() {
         </motion.div>
       )}
     </div>
-  )
+  );
 }

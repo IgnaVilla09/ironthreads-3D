@@ -5,8 +5,8 @@ import * as THREE from 'three'
 import { TShirt } from './TShirt'
 import { Environment } from './Environment'
 
-const DESKTOP_CAMERA_POSITION: [number, number, number] = [0, 9, 20]
-const PORTABLE_CAMERA_POSITION: [number, number, number] = [0, 9, 40]
+const DESKTOP_CAMERA_POSITION: [number, number, number] = [0, 9, 25.875]
+const PORTABLE_CAMERA_POSITION: [number, number, number] = [0, 9, 51.75]
 
 function useIsPortableDevice() {
   const [isPortable, setIsPortable] = useState(() => {

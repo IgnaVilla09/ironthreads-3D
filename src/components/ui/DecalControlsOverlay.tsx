@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { motion, AnimatePresence, useDragControls } from 'framer-motion'
 import { ChevronDown, ChevronUp, GripHorizontal, Link2, Link2Off, SlidersHorizontal } from 'lucide-react'
 import { useStore } from '../../store/useStore'
@@ -7,7 +6,8 @@ import { Slider } from '../shared/Slider'
 import { buildDecalSizeLabel, estimateDecalMeasurementsCm } from '../../utils/decalMeasurements'
 
 export function DecalControlsOverlay() {
-  const [isMinimized, setIsMinimized] = useState(false)
+  const isMinimized = useStore((s) => s.isDecalControlsMinimized)
+  const toggleMinimized = useStore((s) => s.toggleDecalControlsMinimized)
   const dragControls = useDragControls()
   const selectedModel = useStore((s) => s.selectedModel)
   const selectedSector = useStore((s) => s.selectedSector)
@@ -72,7 +72,7 @@ export function DecalControlsOverlay() {
               <GripHorizontal size={16} />
               <button
                 type="button"
-                onClick={() => setIsMinimized((value) => !value)}
+                onClick={toggleMinimized}
                 className="rounded-full p-1.5 transition-colors hover:bg-black/5 hover:text-black"
                 aria-label={isMinimized ? 'Expandir ajustes de imagen' : 'Minimizar ajustes de imagen'}
               >
@@ -85,7 +85,7 @@ export function DecalControlsOverlay() {
             <div className="flex flex-col gap-3 p-4">
               {showPositionX && (
                 <Slider
-                  label="Posición X"
+                  label="Control Horizontal"
                   min={-0.35}
                   max={0.35}
                   step={0.005}
@@ -97,7 +97,7 @@ export function DecalControlsOverlay() {
                 />
               )}
               <Slider
-                label="Posición Y"
+                label="Control Vertical"
                 min={-0.35}
                 max={0.35}
                 step={0.005}
@@ -109,7 +109,7 @@ export function DecalControlsOverlay() {
               />
               {showPositionZ && (
                 <Slider
-                  label={isSleeveSector ? 'Posición X' : 'Posición Z'}
+                  label={isSleeveSector ? 'Control Horizontal' : 'Posición Z'}
                   min={-0.15}
                   max={0.15}
                   step={0.005}
@@ -139,7 +139,7 @@ export function DecalControlsOverlay() {
                 </button>
               </div>
               <Slider
-                label="Escala X"
+                label="Tamaño Horizontal"
                 min={0.01}
                 max={0.35}
                 step={0.0025}
@@ -147,7 +147,7 @@ export function DecalControlsOverlay() {
                 onChange={(val) => updateDecalScaleX(selectedSector, val)}
               />
               <Slider
-                label="Escala Y"
+                label="Tamaño Vertical"
                 min={0.01}
                 max={0.35}
                 step={0.0025}

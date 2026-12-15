@@ -164,7 +164,7 @@ La exportacion genera:
 - `preview_right.png`
 - `preview_back.png`
 - `preview_left.png`
-- `decal_<sector>_<n>.png`
+- `medidas.txt` y diseños en `disenos/final/`, `disenos/originales/` y `disenos/procesados/` (si se eliminó el fondo).
 
 El ZIP se construye desde `src/utils/export.ts` usando JSZip.
 
@@ -176,6 +176,8 @@ El ZIP se construye desde `src/utils/export.ts` usando JSZip.
 | `npm run dev` | Levanta Vite en desarrollo |
 | `npm run build` | Ejecuta `tsc -b` y build de Vite |
 | `npm run preview` | Sirve el build generado |
+| `npm run lint` | Revisa el código con ESLint |
+| `npm test` | Ejecuta las pruebas con Vitest |
 | `npm run model` | Ejecuta `scripts/generate-model.mjs` |
 
 ## Desarrollo Local
@@ -196,6 +198,14 @@ npm install
 ```bash
 npm run dev
 ```
+
+### Eliminación de fondo
+
+**Eliminar fondo** usa [ORMBG cuantizado](https://huggingface.co/onnx-community/ormbg-ONNX) (Apache 2.0) y Transformers.js. Se ejecuta en un Web Worker con CPU/WASM: no se envían las imágenes a un servidor ni se requiere clave de API.
+
+- Al usar la función por primera vez, el navegador descarga los pesos (~44 MB) y el motor WASM. Los pesos se pueden reutilizar desde la caché del navegador.
+- El comparador conserva el original y genera un PNG transparente con sus mismas dimensiones. Para procesarlo, el archivo debe pesar hasta 4 MB y no superar 4096 píxeles por lado ni 16 megapíxeles.
+- Si la descarga falla o el navegador es incompatible, se puede seguir con la imagen original. Revisá el resultado antes de aplicar estampados con letras o detalles finos.
 
 ### Build de produccion
 
@@ -220,7 +230,7 @@ Validaciones realizadas:
 - `npx tsc --noEmit`: correcto.
 - `npx vite build`: correcto.
 - `npm run build`: correcto.
-- No requiere backend ni variables de entorno para funcionar.
+- La personalización y la eliminación de fondo no requieren variables de entorno ni funciones de Vercel.
 - No usa routing SPA que requiera rewrites especiales.
 
 ### Configuracion Recomendada En Vercel
@@ -232,7 +242,7 @@ Validaciones realizadas:
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
 
-No hace falta `vercel.json` con la configuracion actual.
+Si migrás desde un despliegue anterior, podés quitar las variables `REMOVE_BG_API_KEY` y `VITE_REMOVE_BG_API_URL` de Vercel: ya no se usan.
 
 ### Observaciones Antes De Produccion
 
@@ -241,15 +251,14 @@ Aunque el despliegue es viable, hay puntos a mejorar:
 1. El bundle JS principal generado pesa aproximadamente `1.36 MB` minificado.
 2. El asset `menhoodie.glb` generado en build pesa aproximadamente `12.3 MB`.
 3. Vite muestra advertencia por chunks grandes.
-4. No hay suite de tests automatizados.
-5. El script `lint` existe, pero no hay configuracion de ESLint en el repo, por lo que ese flujo no esta realmente preparado.
+4. Hay pruebas de regresión para capturas y apertura del selector de archivos; conviene ampliarlas a los flujos 3D.
 
 ### Recomendaciones De Mejora Para Vercel
 
 1. Comprimir u optimizar los `.glb`, especialmente el hoodie.
 2. Considerar carga diferida de modulos pesados o separacion adicional de chunks.
 3. Añadir analisis de bundle para controlar peso de `three`, `drei` y assets.
-4. Incorporar una configuracion real de ESLint y, si aplica, tests basicos de smoke.
+4. Ampliar las pruebas de integración y añadir CI con build, lint y tests.
 5. Añadir capturas o demo publica en el README cuando exista el despliegue final.
 
 ## Assets 3D
@@ -280,8 +289,7 @@ Visualmente usa una direccion limpia, clara y comercial, con una paleta centrada
 
 ## Limitaciones Actuales
 
-- La app esta pensada principalmente para escritorio; no hay una capa responsive avanzada para paneles laterales en pantallas pequenas.
-- No existe backend ni persistencia remota.
+- No hay persistencia remota de proyectos; el procesamiento de imágenes es local.
 - No hay autenticacion ni gestion de proyectos guardados.
 - El rendimiento inicial puede verse afectado por el peso de modelos y librerias 3D.
 
@@ -297,8 +305,7 @@ Puntos positivos detectados:
 
 Puntos pendientes:
 
-- Sin testing automatizado.
-- Sin configuracion efectiva de lint.
+- Las pruebas actuales no cubren la interacción real con WebGL.
 - Sin documentacion previa del repositorio.
 - Sin optimizacion avanzada de rendimiento para modelos pesados.
 
@@ -307,8 +314,7 @@ Puntos pendientes:
 1. Optimizar y comprimir modelos 3D.
 2. Mejorar experiencia mobile o tablet.
 3. Añadir presets guardables o persistencia local.
-4. Incorporar validaciones de archivos subidos.
-5. Agregar CI con build, typecheck y lint real.
+4. Agregar CI con build, typecheck, lint y pruebas.
 
 ## Creditos
 

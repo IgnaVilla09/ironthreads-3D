@@ -4,6 +4,14 @@ import { MODEL_GARMENT_MEASUREMENTS_CM, buildDecalFileSizeLabel, estimateDecalMe
 import { SECTOR_LABELS, SHIRT_MODEL_LABELS } from '../types'
 import type { Sector, DecalsBySector, ShirtConfig, ShirtModel } from '../types'
 
+function getExtensionFromDataUrl(dataUrl: string): string {
+  const mime = dataUrl.match(/^data:(.*?);/)?.[1] ?? 'image/png'
+
+  if (mime === 'image/jpeg') return 'jpg'
+  if (mime === 'image/webp') return 'webp'
+  return 'png'
+}
+
 export async function captureScreenshot(
   gl: WebGLRenderer | null
 ): Promise<string> {
@@ -108,7 +116,6 @@ export async function exportToZip(params: {
 
   for (const key of Object.keys(decals) as Sector[]) {
     decals[key as Sector].forEach((decal, index) => {
-      const blob = dataURLToBlob(decal.image)
       const estimatedMeasurements = estimateDecalMeasurementsCm({
         decal,
         sector: key,
@@ -116,7 +123,22 @@ export async function exportToZip(params: {
         garmentWorldMeasurements,
       })
       const sizeLabel = buildDecalFileSizeLabel(estimatedMeasurements)
-      zip.file(`diseno_${key as string}_${sizeLabel}_${index + 1}.png`, blob)
+
+      zip.file(
+        `disenos/final/diseno_${key as string}_${sizeLabel}_${index + 1}.${getExtensionFromDataUrl(decal.image)}`,
+        dataURLToBlob(decal.image)
+      )
+      zip.file(
+        `disenos/originales/diseno_${key as string}_${index + 1}_${decal.originalFileName}`,
+        dataURLToBlob(decal.originalImage)
+      )
+
+      if (decal.processedImage && decal.processedFileName) {
+        zip.file(
+          `disenos/procesados/diseno_${key as string}_${index + 1}_${decal.processedFileName}`,
+          dataURLToBlob(decal.processedImage)
+        )
+      }
     })
   }
 

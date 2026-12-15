@@ -89,7 +89,7 @@ function App() {
       <main className="relative flex-1 min-w-0">
         <Scene onRendererReady={handleRendererReady} onUserInteraction={handleSceneInteraction} />
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3 lg:hidden">
-          <div className="pointer-events-auto rounded-[26px] border border-white/70 bg-white/92 p-3 shadow-[0_16px_48px_rgba(0,0,0,0.14)] backdrop-blur">
+          <div className="pointer-events-auto mx-auto max-w-xl rounded-[26px] border border-white/70 bg-white/92 p-3 shadow-[0_16px_48px_rgba(0,0,0,0.14)] backdrop-blur">
             <div className="flex items-center gap-3">
               <img src="/logo.png" alt="Iron Threads" className="h-10 w-auto shrink-0" />
               <div className="min-w-0">

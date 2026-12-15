@@ -69,7 +69,7 @@ function SidebarContent({
 
       <section className="flex flex-col gap-2">
         <span className="text-xs font-semibold text-black/50 uppercase tracking-wider">Imagen</span>
-        <Uploaders sector={selectedSector} />
+        <Uploaders key={selectedSector} sector={selectedSector} />
       </section>
 
       <section>
@@ -108,7 +108,7 @@ export function Sidebar({ isMobileOpen = false, onCloseMobile }: SidebarProps) {
 
   return (
     <>
-      <aside className="sidebar-scrollbar hidden h-full w-72 shrink-0 overflow-y-auto border-r border-surface-border bg-white lg:block">
+      <aside className="sidebar-scrollbar hidden h-full w-80 shrink-0 overflow-y-auto border-r border-surface-border bg-white xl:w-[22rem] lg:block">
         <SidebarContent
           selectedModel={selectedModel}
           setSelectedModel={setSelectedModel}
@@ -134,7 +134,7 @@ export function Sidebar({ isMobileOpen = false, onCloseMobile }: SidebarProps) {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: '100%', opacity: 0.9 }}
               transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-              className="sidebar-scrollbar fixed inset-x-0 bottom-0 top-28 z-40 flex flex-col overflow-y-auto rounded-t-[28px] border border-surface-border bg-white shadow-[0_-18px_60px_rgba(0,0,0,0.18)] lg:hidden"
+              className="sidebar-scrollbar fixed inset-x-0 bottom-0 top-24 z-40 flex flex-col overflow-y-auto rounded-t-[28px] border border-surface-border bg-white shadow-[0_-18px_60px_rgba(0,0,0,0.18)] lg:hidden"
             >
               <div className="flex items-center justify-between border-b border-surface-border px-4 py-3">
                 <div>
